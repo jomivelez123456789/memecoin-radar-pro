@@ -1,7 +1,7 @@
 from urllib.parse import quote
 from itertools import zip_longest
 import time
-from .model import identity, normalize
+from .model import identity, pool_identity, normalize
 from .http import ApiError
 
 
@@ -80,10 +80,10 @@ class Market:
                     preferred = self.preferred_pairs.get(key)
                     if preferred:
                         try:
-                            wanted = identity(chain, preferred)
+                            wanted = pool_identity(chain, preferred)
                             def same_pair(snapshot):
                                 try:
-                                    return identity(chain, snapshot.get("pair")) == wanted
+                                    return pool_identity(chain, snapshot.get("pair")) == wanted
                                 except ValueError:
                                     return False
                             candidates = [s for s in candidates if same_pair(s)]

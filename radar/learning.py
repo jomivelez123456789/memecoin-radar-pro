@@ -30,10 +30,16 @@ def metrics(data):
     closed = [p for p in data.get("paper", {}).get("trades", []) if p.get("closed_at") is not None]
     gains = sum(p["pnl"] for p in closed if p["pnl"] > 0)
     losses = -sum(p["pnl"] for p in closed if p["pnl"] < 0)
+    wins = sum(p["pnl"] > 0 for p in closed)
+    defeats = sum(p["pnl"] < 0 for p in closed)
+    avg_win = gains / wins if wins else None
+    avg_loss = losses / defeats if defeats else None
     gross = sum(p["budget"] * (p["exit_quote_eur"] / p["entry_quote_eur"] - 1) for p in closed)
     return {"closed": len(closed), "gains": gains, "losses": losses,
             "realized": gains - losses, "gross_without_costs": gross,
-            "cost_drag": gross - gains + losses, "profit_factor": gains / losses if losses else None}
+            "cost_drag": gross - gains + losses, "profit_factor": gains / losses if losses else None,
+            "avg_win": avg_win, "avg_loss": avg_loss,
+            "break_even_accuracy": 100 * avg_loss / (avg_win + avg_loss) if avg_win and avg_loss else None}
 
 
 def incident(data, now, kind, host=None, status=None):
@@ -99,6 +105,10 @@ def view(data, now):
                      "Isto não são comissões reais medidas; não retiro custos para apresentar lucro.")
         if m["profit_factor"] is not None:
             lines.append(f"⚖️ Ganhos/perdas em valor: {m['profit_factor']:.2f}. Abaixo de 1, as perdas superam os ganhos.")
+        if m["break_even_accuracy"] is not None:
+            lines.append(f"🎯 Ganho médio {eur(m['avg_win'])}; perda média {eur(m['avg_loss'])}. "
+                         f"Com esta relação histórica, equilíbrio perto de {m['break_even_accuracy']:.1f}% de acerto. "
+                         "É uma conta sobre o passado, não uma previsão.")
     if not reviewed:
         lines.append("\n⏳ Ainda não há resultados fechados revistos. Não invento lições de trading nem taxas de sucesso. "
                      "As calls abertas só serão avaliadas depois de fecharem.")
@@ -109,6 +119,8 @@ def view(data, now):
             subset = [p for p in reviewed if p["review"]["cohort"] == cohort]
             wins = sum(p["review"]["outcome"] == "ganho" for p in subset)
             lines.append(f"• {html.escape(cohort)}: {count} fechadas, {wins} com ganho, resultado {eur(sum(p['pnl'] for p in subset))}.")
+            if count < 30:
+                lines.append("  🔬 Menos de 30 encerramentos nesta versão; ainda não valida uma melhoria.")
         lines.append(f"🕳️ {gaps} call(s) fechada(s) tiveram intervalo superior a 15 minutos entre cotações observadas. "
                      "Isto limita a avaliação das saídas; não prova que o atraso tenha causado a perda.")
         for p in reviewed[-3:]:

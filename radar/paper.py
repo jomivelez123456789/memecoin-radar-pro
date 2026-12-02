@@ -53,6 +53,19 @@ def proceeds(p, price, rules):
     return round(value, 2) if value is not None and value >= 0 else None
 
 
+def record_quote(p, s, price, rules):
+    """Observed path for future exit studies; no reconstruction of missing candles."""
+    path = p.setdefault("quote_path", [])
+    at = s["observed_at"]
+    if path and at <= path[-1]["at"]:
+        return
+    path.append({"at": at, "quote_eur": price, "net_proceeds": proceeds(p, price, rules),
+                 "pair": s.get("pair")})
+    if len(path) > 600:
+        p["quote_path_dropped"] = p.get("quote_path_dropped", 0) + len(path) - 600
+        del path[:-600]
+
+
 def statistics(data, now):
     book = data["paper"]; rules = book["rules"]; fx = data.get("fx", {})
     closed = [p for p in book["trades"] if p.get("closed_at") is not None]
@@ -131,6 +144,7 @@ def step(data, snapshots, analyses, calls, now):
         s = snapshots.get(p["key"]); price = quote(s, fx, now)
         if price is None:
             continue
+        record_quote(p, s, price, r)
         if now - p.get("last_observed_at", p["opened_at"]) > 900:
             p["monitoring_gap"] = True
         if s.get("pair") and p.get("entry_pair") and s["pair"] != p["entry_pair"]:
@@ -182,6 +196,7 @@ def step(data, snapshots, analyses, calls, now):
              "take": price * (1+r["take"]), "closed_at": None, "last_observed_at": now,
              "chart": links(s["chain"], s["address"], s.get("pair"))["chart"]}
         book["cash"] -= r["budget"]; book["trades"].append(p)
+        record_quote(p, s, price, r)
         events.append({"text": "🧪 <b>ENTRADA FICTÍCIA — TESTE AUTOMÁTICO</b>\n"
                        f"🪙 {html.escape(p['name'])}\nEsta call A passou os filtros e entrou no ensaio.\n"
                        f"💶 Montante: {eur(p['budget'])}, incluindo custos de entrada assumidos.\n"
