@@ -1,5 +1,5 @@
 """Prospective hypothesis: persistence and bounded feedback; not a proven strategy."""
-VERSION = "public-research-v3-confirmed"
+VERSION = "public-research-v4-risk-screen"
 
 
 def check(data, snapshot, analysis, now):
