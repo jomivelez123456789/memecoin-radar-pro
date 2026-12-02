@@ -50,6 +50,12 @@ def process(text, state, config, now):
     if command == "/sociais":
         from .social import view
         return view(data, now)
+    if command == "/seguranca":
+        from .security import view
+        return view(data, now)
+    if command == "/experiencias":
+        from .experiments import view
+        return view(data, now)
     if command == "/tecnico":
         return ("🔧 <b>Comandos completos, opcionais</b>\n"
                 "/watch REDE CONTRATO\n/unwatch REDE CONTRATO\n"

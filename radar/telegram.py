@@ -50,6 +50,10 @@ def alert(s, analysis, category, reasons, config):
             f"🕒 {observed} · hora da consulta; última negociação não confirmada.\n"
             "Sem garantia de rentabilidade.\n"
             f"📋 Rede: {s['chain']} · contrato completo:\n<code>{s['address']}</code>")
+    if category.startswith("A") and "security" in analysis:
+        check = analysis["security"]
+        text += ("\n🛡️ Consulta de risco parcial recebida; não é uma auditoria nem garantia de venda. /seguranca"
+                 if check.get("received") else "\n🛡️ Verificação de risco sem dados confirmados; segurança desconhecida. /seguranca")
     buttons = token_buttons(s)
     return {"text": text, "buttons": buttons, "expires_at": s["observed_at"] + 1800}
 

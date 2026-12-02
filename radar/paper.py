@@ -130,7 +130,7 @@ def report(data, now):
             "⚠️ Cotações não garantem compra/venda. Intervalos e falta de liquidez podem impedir executar. "
             "Resultados teóricos, sem carteira nem garantia de lucro.\n"
             f"{'▶️ Novas simulações ativas.' if book['running'] else '⏸️ Sem novas entradas; abertas continuam acompanhadas.'} "
-            "/resultados · /teste_parar")
+            "/resultados · /teste_parar · /experiencias compara saídas fictícias")
 
 
 def step(data, snapshots, analyses, calls, now):
@@ -171,6 +171,8 @@ def step(data, snapshots, analyses, calls, now):
                            + ("⚠️ Houve intervalo sem cotação; usei o preço observado no regresso, não o limite ideal.\n" if p.get("monitoring_gap") else "")
                            + "Não foi feita uma transação. /resultados mostra todas as contas.",
                            "buttons": [[{"text": "📈 Gráfico desta call", "url": p["chart"]}]]})
+        from .experiments import observe
+        observe(p, price, r, now, reason)
     for key in calls:
         book["calls"] += 1
         s = snapshots[key]; price = quote(s, fx, now)
@@ -196,6 +198,8 @@ def step(data, snapshots, analyses, calls, now):
              "take": price * (1+r["take"]), "closed_at": None, "last_observed_at": now,
              "chart": links(s["chain"], s["address"], s.get("pair"))["chart"]}
         book["cash"] -= r["budget"]; book["trades"].append(p)
+        from .experiments import initialize
+        initialize(p)
         record_quote(p, s, price, r)
         events.append({"text": "🧪 <b>ENTRADA FICTÍCIA — TESTE AUTOMÁTICO</b>\n"
                        f"🪙 {html.escape(p['name'])}\nEsta call A passou os filtros e entrou no ensaio.\n"

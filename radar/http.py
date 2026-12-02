@@ -21,7 +21,8 @@ class Http:
              "www.coindesk.com": 1.0, "cointelegraph.com": 1.0, "decrypt.co": 1.0,
              "www.ecb.europa.eu": 1.0, "www.youtube.com": 1.0,
              "api.exchange.coinbase.com": 0.5, "www.tiktok.com": 2.0, "www.reddit.com": 2.0,
-             "redlisten.com": 2.0, "www.instagram.com": 2.0, "x.com": 2.0}
+             "redlisten.com": 2.0, "www.instagram.com": 2.0, "x.com": 2.0,
+             "api.gopluslabs.io": 2.1, "api.rugcheck.xyz": 2.1}
 
     def __init__(self):
         self.last = {}
