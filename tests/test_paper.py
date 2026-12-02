@@ -53,6 +53,29 @@ class PaperTests(unittest.TestCase):
         self.assertEqual(self.d["positions"], [])
         self.assertLess(paper.statistics(self.d, NOW)["equity"], 1000)
 
+    def test_observed_quote_path_preserves_gaps_and_net_costs(self):
+        self.tick(call=True)
+        p = paper.opened(self.d)[0]
+        self.tick(1.25, NOW + 300)
+        self.tick(1.25, NOW + 300)
+        self.tick(None, NOW + 600)
+        self.tick(1.25, NOW + 1800)
+        path = p["quote_path"]
+        self.assertEqual([x["at"] for x in path], [NOW, NOW + 300, NOW + 1800])
+        self.assertTrue(all(x["net_proceeds"] < 100 for x in path))
+        self.assertTrue(p["monitoring_gap"])
+        self.assertEqual(self.d["paper"]["cash"], 900)
+
+    def test_quote_path_bounded_and_no_reconstruction_for_legacy_trade(self):
+        self.tick(call=True)
+        p = paper.opened(self.d)[0]; p.pop("quote_path")
+        self.tick(1.25, NOW + 300)
+        self.assertEqual([x["at"] for x in p["quote_path"]], [NOW + 300])
+        for i in range(1, 605):
+            paper.record_quote(p, {**self.s, "observed_at": NOW + 300 + i}, 1, self.d["paper"]["rules"])
+        self.assertEqual(len(p["quote_path"]), 600)
+        self.assertEqual(p["quote_path_dropped"], 5)
+
     def test_one_profitable_call_is_100_percent_accuracy_not_return(self):
         self.tick(call=True); self.tick(1.25*1.25, NOW+300)
         s = paper.statistics(self.d, NOW+300)

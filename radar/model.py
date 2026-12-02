@@ -37,6 +37,13 @@ def number(value):
         return None
 
 
+def pool_identity(chain, pool):
+    """Pool IDs can be bytes32; token contracts must remain 20-byte EVM addresses."""
+    if chain in {"base", "ethereum"} and isinstance(pool, str) and re.fullmatch(r"0x[0-9a-fA-F]{64}", pool):
+        return f"{chain}:{pool.lower()}"
+    return identity(chain, pool)
+
+
 def links(chain, address, pair=None):
     key = identity(chain, address)
     address = key.split(":", 1)[1]
