@@ -129,7 +129,7 @@ def view(data, now):
             failed = [name for name, ok in item["checks"].items() if not ok]
             reason = "; ".join(item.get("entry_blockers") or item["risk"] or [FILTER_HELP.get(name, name) for name in failed]) or "filtros cumpridos; consultar alerta e possível intervalo entre avisos"
             lines.append(f"• <a href=\"{html.escape(links(chain, address)['chart'], quote=True)}\">{html.escape(item['name'])}</a> "
-                         f"({chain}): {sum(item['checks'].values())}/8 filtros. {html.escape(reason)}.")
+                         f"({chain}): {sum(item['checks'].values())}/8 filtros. {html.escape(reason[:240])}.")
     else:
         lines.append("⚠️ Amostra antiga ou ainda indisponível; não apresento moedas como atuais.")
     if r.get("last_attempt") and now - r["last_attempt"] <= 3600:

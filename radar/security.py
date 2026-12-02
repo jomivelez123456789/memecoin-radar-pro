@@ -137,7 +137,8 @@ def view(data, now):
         name = data.get("snapshots", {}).get(key, {}).get("name", key)
         lines.append("\n• " + html.escape(name[:80]) + " · " + stamp(item["at"]))
         lines.extend(html.escape(r["source"] + ": " + r["status"]) for r in item["reports"])
-        lines.append(html.escape("; ".join(item["flags"]) if item["flags"] else "Sem alertas nos campos recebidos; restantes riscos desconhecidos."))
+        lines.append(html.escape(("; ".join(item["flags"])[:240] + ("…" if len("; ".join(item["flags"])) > 240 else ""))
+                                if item["flags"] else "Sem alertas nos campos recebidos; restantes riscos desconhecidos."))
         if item.get("previous_risk_at"):
             lines.append("⚠️ Riscos conservados da consulta de " + stamp(item["previous_risk_at"]) + "; atualização falhou.")
     lines.append('\n<a href="https://docs.gopluslabs.io/reference/response-details">GoPlus</a> · '
