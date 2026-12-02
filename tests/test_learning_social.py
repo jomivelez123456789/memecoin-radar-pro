@@ -32,6 +32,12 @@ class LearningTests(unittest.TestCase):
         text = learning.view(d, NOW)
         self.assertIn("2 versão", text); self.assertIn("1 com perda", text)
         self.assertNotIn("<fake>", text)
+        m = learning.metrics(d)
+        self.assertEqual(m["avg_win"], 10)
+        self.assertEqual(m["avg_loss"], 15)
+        self.assertEqual(m["break_even_accuracy"], 60)
+        self.assertIn("60.0%", text)
+        self.assertIn("Menos de 30 encerramentos nesta versão", text)
 
     def test_incidents_separate_and_sanitized_bounded(self):
         d = {}

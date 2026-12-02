@@ -6,11 +6,52 @@ from radar import entry_memory, learning, paper
 from radar.app import scan, load_config
 from radar.engine import evaluate
 from radar.market import Market
+from radar.model import identity, pool_identity
 from radar.state import State
 from test_radar import NOW, EVM, sample, FakeMarket
 
 
 class FeedbackTests(unittest.TestCase):
+    def test_pool_id_bytes32_does_not_weaken_token_validation(self):
+        pool = "0x" + "AB" * 32
+        for chain in ("ethereum", "base"):
+            self.assertEqual(pool_identity(chain, pool), chain + ":" + pool.lower())
+            with self.assertRaises(ValueError):
+                identity(chain, pool)
+        for invalid in (pool + "?a=1", pool + "/", "0x" + "g" * 64, None):
+            with self.assertRaises(ValueError):
+                pool_identity("base", invalid)
+
+    def test_bytes32_original_pool_bulk_and_exact_fallback(self):
+        original = "0x" + "AB" * 32
+        other = "0x" + "3" * 64
+        def pair(pool, address=EVM):
+            return {"chainId": "base", "baseToken": {"address": address},
+                    "pairAddress": pool, "priceUsd": "1", "liquidity": {"usd": 1000}}
+        for in_bulk in (True, False):
+            class HTTP:
+                def json(self, url):
+                    if "/latest/dex/pairs/" in url:
+                        return {"pairs": [pair(original.lower())]}
+                    return [pair(other)] + ([pair(original.lower())] if in_bulk else [])
+            market = Market(HTTP()); market.preferred_pairs = {"base:" + EVM: original}
+            snapshots, errors = market.fetch(["base:" + EVM], NOW)
+            self.assertFalse(errors)
+            self.assertEqual(snapshots["base:" + EVM]["pair"], original.lower())
+
+    def test_bytes32_fallback_rejects_wrong_contract(self):
+        original = "0x" + "1" * 64
+        class HTTP:
+            def json(self, url):
+                if "/latest/dex/pairs/" in url:
+                    return {"pairs": [{"chainId": "base", "baseToken": {"address": "0x" + "2" * 40},
+                                       "pairAddress": original, "priceUsd": "1"}]}
+                return []
+        market = Market(HTTP()); market.preferred_pairs = {"base:" + EVM: original}
+        snapshots, errors = market.fetch(["base:" + EVM], NOW)
+        self.assertFalse(snapshots)
+        self.assertEqual(errors, ["base:" + EVM])
+
     def test_confirmation_exact_pair_gap_and_lost_filter_reset(self):
         d = {}; s = sample(); a = evaluate(s, load_config())
         self.assertTrue(entry_memory.check(d, s, a, NOW))
