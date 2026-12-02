@@ -30,6 +30,11 @@ class SecurityTests(unittest.TestCase):
         self.assertTrue(r["flags"])
         with self.assertRaises(ValueError): security.rugcheck({"risks": []})
 
+    def test_long_provider_risks_do_not_overflow_report(self):
+        d = {"security": {"base:" + str(i): {"at": NOW, "received": True,
+              "flags": ["x"*120]*50, "reports": [{"source": "GoPlus", "status": "partial"}]} for i in range(3)}}
+        self.assertLess(len(security.view(d, NOW)), 4000)
+
     def test_budget_cache_failure_no_stale_clear_and_sanitized_errors(self):
         s = {**sample(), "chain": "base", "address": EVM, "key": "base:" + EVM}
         class HTTP:
