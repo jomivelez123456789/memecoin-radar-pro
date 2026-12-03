@@ -85,7 +85,7 @@ def observe(data, snapshots, analyses, calls, coverage, config, now):
         if data.get("paper"):
             data["paper"].setdefault("research_changes", []).append({"at": now, "version": VERSION,
                 "chains": config["chains"], "discovery_limit": config["discovery_limit"],
-                "note": "Nova hipótese prospetiva: confirmação do mesmo par e pausa de novas calls após duas perdas no contrato em 72h. Histórico e custos preservados."})
+                "note": "Verificação parcial de riscos públicos GoPlus/RugCheck; confirmação do par e memória de perdas preservadas. Hipóteses de saída comparadas em paralelo, sem alterar saldo ou resultados antigos."})
     window = research.setdefault("window", {"since": now, "scans": 0, "observations": 0,
                                            "unique": {}, "blocked": {}, "qualified": 0, "calls": 0})
     window["scans"] += 1
@@ -129,7 +129,7 @@ def view(data, now):
             failed = [name for name, ok in item["checks"].items() if not ok]
             reason = "; ".join(item.get("entry_blockers") or item["risk"] or [FILTER_HELP.get(name, name) for name in failed]) or "filtros cumpridos; consultar alerta e possível intervalo entre avisos"
             lines.append(f"• <a href=\"{html.escape(links(chain, address)['chart'], quote=True)}\">{html.escape(item['name'])}</a> "
-                         f"({chain}): {sum(item['checks'].values())}/8 filtros. {html.escape(reason)}.")
+                         f"({chain}): {sum(item['checks'].values())}/8 filtros. {html.escape(reason[:240])}.")
     else:
         lines.append("⚠️ Amostra antiga ou ainda indisponível; não apresento moedas como atuais.")
     if r.get("last_attempt") and now - r["last_attempt"] <= 3600:

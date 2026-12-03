@@ -82,12 +82,20 @@ def scan(state, config, market, now, dry=False, news_http=None):
     keys = list(dict.fromkeys(tracked + pending + discovered))[:config["max_tracked_tokens"]]
     snapshots, errors = market.fetch(keys, now)
     candidates, analyses, paper_calls = [], {}, []
+    security_budget = [6]
     for key, s in snapshots.items():
         positions = [p for p in active if p["key"] == key]
         a = evaluate(s, config, data["snapshots"].get(key), key in tracked, positions)
+        a["market_filters_passed"] = a["entry"]
+        if news_http and a["entry"]:
+            from .security import inspect
+            a["security"] = inspect(data, news_http, s, now, security_budget)
+            if a["security"]["flags"]:
+                a["entry"] = False
+                a["security_blockers"] = list(a["security"]["flags"])
         from .entry_memory import check as entry_check
         a["entry_blockers"] = entry_check(data, s, a, now)
-        a["market_filters_passed"] = a["entry"]
+        a["entry_blockers"].extend(a.get("security_blockers", []))
         if a["entry_blockers"]:
             a["entry"] = False
         analyses[key] = a
@@ -217,7 +225,7 @@ def run(path="data/state.json", dry=False, telegram_test=False):
             if not dry:
                 telegram = Telegram(http)
                 note_gap(state, time.time())
-                if state.data["health"].get("commands_version") != 5:
+                if state.data["health"].get("commands_version") != 6:
                     try:
                         telegram.call("setMyCommands", {"commands": [
                             {"command": name, "description": description} for name, description in [
@@ -229,11 +237,13 @@ def run(path="data/state.json", dry=False, telegram_test=False):
                                 ("estado", "Estado e hora da última verificação"), ("cancelar", "Cancelar formulário"),
                                 ("pesquisa", "Moedas analisadas e motivos para não entrar"),
                                 ("aprender", "Revisão das calls e falhas de funcionamento"),
+                                ("seguranca", "Fontes públicas de risco dos contratos"),
+                                ("experiencias", "Comparar saídas com saldo fictício"),
                                 ("sociais", "Acesso real a publicações Reddit e TikTok"),
                                 ("resultados", "Saldo fictício em euros e taxa de acerto"),
                                 ("teste_iniciar", "Iniciar teste automático sem dinheiro real"),
                                 ("teste_parar", "Pausar novas entradas do teste")]]})
-                        state.data["health"]["commands_version"] = 5
+                        state.data["health"]["commands_version"] = 6
                     except ApiError:
                         pass
             if telegram_test:

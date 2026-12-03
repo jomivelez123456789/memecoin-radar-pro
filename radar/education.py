@@ -25,6 +25,8 @@ PAGES = {
 📰 /noticias — fontes disponíveis e notícias recentes
 🔎 /pesquisa — amostra analisada, fontes e motivos para não entrar; resumo automático a cada 3h
 🧠 /aprender — revisão dos resultados e das falhas de funcionamento
+🛡️ /seguranca — relatórios públicos de risco dos contratos
+🧪 /experiencias — comparar saídas com os mesmos custos
 📱 /sociais — tentativas automáticas e acesso real a Reddit/TikTok
 📡 /estado — última verificação
 🛑 /cancelar — cancelar um formulário
