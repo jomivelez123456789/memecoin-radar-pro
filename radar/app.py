@@ -63,6 +63,22 @@ def flush(state, telegram):
         state.save()
 
 
+def communicate(state, action, phase):
+    """Telegram downtime must not stop market scans; persistence failures remain fatal."""
+    try:
+        action()
+        return True
+    except ApiError as error:
+        if error.host != "api.telegram.org":
+            raise
+        from .learning import incident
+        now = time.time()
+        incident(state.data, now, "falha Telegram: " + phase, error.host, error.status)
+        state.data["health"].update(telegram_status="degradado", telegram_last_failure=now)
+        state.save()
+        return False
+
+
 def scan(state, config, market, now, dry=False, news_http=None):
     data = state.data
     from .learning import recover_entries
@@ -251,12 +267,16 @@ def run(path="data/state.json", dry=False, telegram_test=False):
                 telegram.send("Memecoin Radar Pro: ligação confirmada. Não executa transações. Usa /help.")
                 return
             if telegram:
+                state.data["health"]["telegram_status"] = "ok"
                 fx.refresh(state.data, http, time.time())
-                flush(state, telegram)
-                consume(telegram, state, config, time.time())
+                delivery_ok = communicate(state, lambda: flush(state, telegram), "envio")
+                communicate(state, lambda: consume(telegram, state, config, time.time()), "comandos")
             result = scan(state, config, Market(http), time.time(), dry, http)
-            if telegram:
-                flush(state, telegram)
+            if telegram and delivery_ok:
+                communicate(state, lambda: flush(state, telegram), "envio")
+            if telegram and state.data["health"].get("telegram_status") == "degradado":
+                state.data["health"]["status"] = "degradado"
+                state.save()
             print(json.dumps(result, ensure_ascii=False))
         except Exception as error:
             from .learning import incident

@@ -70,7 +70,7 @@ class Telegram:
     def call(self, method, payload, retry=True):
         result = self.http.json(f"https://api.telegram.org/bot{self.token}/{method}", payload, retry=retry)
         if not result.get("ok"):
-            raise ApiError("Telegram recusou o pedido")
+            raise ApiError("Telegram recusou o pedido", host="api.telegram.org")
         return result["result"]
 
     def send(self, text, buttons=None):
