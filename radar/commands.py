@@ -127,6 +127,7 @@ def process(text, state, config, now):
                 f"Última consulta: {stamp(health.get('last_attempt'))}\n"
                 f"Última recolha com dados: {stamp(health.get('last_market_success'))}\n"
                 f"Tokens observados: {health.get('observations', 0)} · sem dados: {health.get('missing', 0)}\n"
+                f"Telegram: {health.get('telegram_status', 'sem diagnóstico específico')} · mensagens pendentes: {len(data['outbox'])}\n"
                 f"Avisos/resumos nessa consulta: {health.get('signals', 0)}{gap}\n"
                 "Verificações previstas de 5 em 5 minutos, sujeitas a atrasos. "
                 "Este comando descreve a verificação anterior ao processamento da mensagem.")
